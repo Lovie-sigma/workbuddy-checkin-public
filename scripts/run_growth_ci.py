@@ -104,9 +104,15 @@ def _sanitize_payload(raw_obj, check_only, returncode):
         "report": raw_obj.get("report") or "",
         "needs_attention": needs_attention,
     }
-    for key in ("credits_gained", "energy", "streak_days", "remaining_credits", "total_credits", "idle", "error", "error_code"):
+    for key in ("credits_gained", "energy", "streak_days", "remaining_credits", "total_credits", "idle", "error", "error_code",
+                "growth_result", "growth_credits"):
         if key in raw_obj:
             safe[key] = raw_obj[key]
+    # signin_growth.py 的 auto 输出里 growth 是一段脱敏中文战报字符串（含小小熊旅行/收礼状态）
+    if isinstance(raw_obj.get("growth"), str):
+        safe["growth"] = raw_obj["growth"]
+    if isinstance(raw_obj.get("growth_report"), str):
+        safe["growth_report"] = raw_obj["growth_report"]
 
     # 若包含 checkin / growth 子对象也做白名单透传
     if isinstance(raw_obj.get("checkin"), dict):
@@ -142,6 +148,8 @@ def _write_summary(summary_path, safe_res, check_only):
         f"- **最终状态**：{status_icon}（`{safe_res.get('result')}`）",
         f"- **一句话战报**：{report}",
     ]
+    if safe_res.get("growth"):
+        lines.append(f"- **成长中心（小小熊旅行 / 收礼 / 任务 / 盲盒）**：{safe_res['growth']}")
     if safe_res.get("remaining_credits") is not None:
         lines.append(f"- **当前剩余可用积分**：`{safe_res['remaining_credits']}`")
     if safe_res.get("streak_days") is not None:
